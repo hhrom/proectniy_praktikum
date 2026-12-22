@@ -1,0 +1,56 @@
+@startuml use_case_diagram
+' DocSkill Studio — диаграмма вариантов использования (ЛР3, задание 16)
+' Рендер PNG: use_case_diagram.png (та же модель, отрисована скриптом scripts/build_lr3_assets.py)
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF4E0
+skinparam usecaseBorderColor #C26A00
+skinparam actorBorderColor #1F1F1F
+title Use Case Diagram — DocSkill Studio (ЛР3, задание 16)
+
+actor "Пользователь" as User
+actor "Владелец копии" as Owner
+actor "Файловая система" as FS
+actor "Ollama (локальный)" as Ollama
+actor "Внешний провайдер\n(будущее: после подтверждения)" as Ext
+
+rectangle "DocSkill Studio" {
+  usecase "UC-01\nИмпортировать документы" as UC01
+  usecase "UC-02\nОбработать файл: текст и структура" as UC02
+  usecase "UC-03\nПодключить и проверить Ollama" as UC03
+  usecase "UC-04\nОткрыть каталог навыков" as UC04
+  usecase "UC-05\nСоздать навык из описания" as UC05
+  usecase "UC-06\nЗадать уточняющие вопросы" as UC06
+  usecase "UC-07\nПроверить и сохранить версию навыка" as UC07
+  usecase "UC-08\nВыполнить запуск навыка" as UC08
+  usecase "UC-09\nПоказать результат с источниками" as UC09
+  usecase "UC-10\nПросмотреть источники и перейти к фрагменту" as UC10
+  usecase "UC-11\nЭкспортировать результат в Markdown" as UC11
+  usecase "UC-12\nПросмотреть историю запусков" as UC12
+}
+
+' Ассоциации
+User --> UC01
+User --> UC03
+User --> UC04
+User --> UC05
+User --> UC07
+User --> UC08
+User --> UC12
+Owner --> UC03
+Owner --> UC12
+FS --> UC01
+FS --> UC02
+FS --> UC11
+Ollama --> UC03
+Ollama --> UC05
+Ollama --> UC08
+Ext ..> UC03 : будущее: после подтверждения
+
+' Include / Extend
+UC05 ..> UC06 : <<include>>
+UC08 ..> UC09 : <<include>>
+UC10 ..> UC09 : <<extend>>
+UC11 ..> UC09 : <<extend>>
+@enduml

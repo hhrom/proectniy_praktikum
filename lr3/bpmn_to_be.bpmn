@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_DocSkill_LR3" targetNamespace="http://docskskill.local/bpmn" exporter="DocSkill Studio LR3 builder" exporterVersion="1.0">
+  <bpmn:process id="Process_DocSkill_ToBe" name="Целевой процесс: создание и выполнение навыка DocSkill Studio" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_User" name="Пользователь">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AddSelect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Describe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Complete</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Draft</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RunSave</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Studio" name="DocSkill Studio">
+        <bpmn:flowNodeRef>Task_Prepare</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Skill</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Result</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_1</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ollama" name="Ollama (локальная LLM)">
+        <bpmn:flowNodeRef>Task_LLMDraft</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_LLMRun</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_1" name="Нужно обработать документы">
+      <bpmn:outgoing>Flow_Start_Add</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_AddSelect" name="Добавить и выбрать документы">
+      <bpmn:incoming>Flow_Start_Add</bpmn:incoming>
+      <bpmn:outgoing>Flow_Add_Prepare</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Prepare" name="Обработать файлы: текст, страницы, заголовки">
+      <bpmn:incoming>Flow_Add_Prepare</bpmn:incoming>
+      <bpmn:outgoing>Flow_Prepare_Describe</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Describe" name="Описать задачу для навыка">
+      <bpmn:incoming>Flow_Prepare_Describe</bpmn:incoming>
+      <bpmn:incoming>Flow_Complete_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_Describe_GW</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="GW_Complete" name="Описание полное?">
+      <bpmn:incoming>Flow_Describe_GW</bpmn:incoming>
+      <bpmn:outgoing>Flow_Complete_No</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Complete_Yes</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="GW_Skill" name="Навык уже сохранён?">
+      <bpmn:incoming>Flow_Complete_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_Skill_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Skill_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_LLMDraft" name="Сформировать черновик навыка (LLM)">
+      <bpmn:incoming>Flow_Skill_No</bpmn:incoming>
+      <bpmn:incoming>Flow_Draft_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_LLM_Review</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Review" name="Проверить и отредактировать черновик">
+      <bpmn:incoming>Flow_LLM_Review</bpmn:incoming>
+      <bpmn:outgoing>Flow_Review_GW</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="GW_Draft" name="Черновик принят?">
+      <bpmn:incoming>Flow_Review_GW</bpmn:incoming>
+      <bpmn:outgoing>Flow_Draft_No</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Draft_Yes</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_RunSave" name="Сохранить навык, запустить и экспортировать результат">
+      <bpmn:incoming>Flow_Skill_Yes</bpmn:incoming>
+      <bpmn:incoming>Flow_Draft_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_Run_LLM</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_LLMRun" name="Выполнить шаги навыка (LLM)">
+      <bpmn:incoming>Flow_Run_LLM</bpmn:incoming>
+      <bpmn:outgoing>Flow_LLM_Result</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Result" name="Сформировать результат со ссылками на источники и записать историю">
+      <bpmn:incoming>Flow_LLM_Result</bpmn:incoming>
+      <bpmn:outgoing>Flow_Result_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_1" name="Результат сохранён, источники доступны">
+      <bpmn:incoming>Flow_Result_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Start_Add" sourceRef="Start_1" targetRef="Task_AddSelect" />
+    <bpmn:sequenceFlow id="Flow_Add_Prepare" sourceRef="Task_AddSelect" targetRef="Task_Prepare" />
+    <bpmn:sequenceFlow id="Flow_Prepare_Describe" sourceRef="Task_Prepare" targetRef="Task_Describe" />
+    <bpmn:sequenceFlow id="Flow_Describe_GW" sourceRef="Task_Describe" targetRef="GW_Complete" />
+    <bpmn:sequenceFlow id="Flow_Complete_No" name="Нет" sourceRef="GW_Complete" targetRef="Task_Describe" />
+    <bpmn:sequenceFlow id="Flow_Complete_Yes" name="Да" sourceRef="GW_Complete" targetRef="GW_Skill" />
+    <bpmn:sequenceFlow id="Flow_Skill_Yes" name="Да — повторный запуск" sourceRef="GW_Skill" targetRef="Task_RunSave" />
+    <bpmn:sequenceFlow id="Flow_Skill_No" name="Нет" sourceRef="GW_Skill" targetRef="Task_LLMDraft" />
+    <bpmn:sequenceFlow id="Flow_LLM_Review" sourceRef="Task_LLMDraft" targetRef="Task_Review" />
+    <bpmn:sequenceFlow id="Flow_Review_GW" sourceRef="Task_Review" targetRef="GW_Draft" />
+    <bpmn:sequenceFlow id="Flow_Draft_No" name="Нет" sourceRef="GW_Draft" targetRef="Task_LLMDraft" />
+    <bpmn:sequenceFlow id="Flow_Draft_Yes" name="Да" sourceRef="GW_Draft" targetRef="Task_RunSave" />
+    <bpmn:sequenceFlow id="Flow_Run_LLM" sourceRef="Task_RunSave" targetRef="Task_LLMRun" />
+    <bpmn:sequenceFlow id="Flow_LLM_Result" sourceRef="Task_LLMRun" targetRef="Task_Result" />
+    <bpmn:sequenceFlow id="Flow_Result_End" sourceRef="Task_Result" targetRef="End_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1" name="DocSkill to-be">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_DocSkill_ToBe">
+      <bpmndi:BPMNShape id="Lane_User_di" bpmnElement="Lane_User" isHorizontal="true">
+        <dc:Bounds x="40" y="40" width="2380" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Studio_di" bpmnElement="Lane_Studio" isHorizontal="true">
+        <dc:Bounds x="40" y="250" width="2380" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Ollama_di" bpmnElement="Lane_Ollama" isHorizontal="true">
+        <dc:Bounds x="40" y="460" width="2380" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
+        <dc:Bounds x="170" y="107" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AddSelect_di" bpmnElement="Task_AddSelect">
+        <dc:Bounds x="250" y="85" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Prepare_di" bpmnElement="Task_Prepare">
+        <dc:Bounds x="250" y="290" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Describe_di" bpmnElement="Task_Describe">
+        <dc:Bounds x="540" y="85" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Complete_di" bpmnElement="GW_Complete">
+        <dc:Bounds x="790" y="100" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Skill_di" bpmnElement="GW_Skill">
+        <dc:Bounds x="790" y="305" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LLMDraft_di" bpmnElement="Task_LLMDraft">
+        <dc:Bounds x="980" y="505" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Review_di" bpmnElement="Task_Review">
+        <dc:Bounds x="980" y="85" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Draft_di" bpmnElement="GW_Draft">
+        <dc:Bounds x="1240" y="100" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RunSave_di" bpmnElement="Task_RunSave">
+        <dc:Bounds x="1480" y="85" width="220" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LLMRun_di" bpmnElement="Task_LLMRun">
+        <dc:Bounds x="1490" y="505" width="200" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Result_di" bpmnElement="Task_Result">
+        <dc:Bounds x="1820" y="290" width="230" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1">
+        <dc:Bounds x="2150" y="312" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_Add_di" bpmnElement="Flow_Start_Add">
+        <di:waypoint x="206" y="125" />
+        <di:waypoint x="250" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Add_Prepare_di" bpmnElement="Flow_Add_Prepare">
+        <di:waypoint x="340" y="165" />
+        <di:waypoint x="340" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Prepare_Describe_di" bpmnElement="Flow_Prepare_Describe">
+        <di:waypoint x="430" y="330" />
+        <di:waypoint x="485" y="330" />
+        <di:waypoint x="485" y="125" />
+        <di:waypoint x="540" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Describe_GW_di" bpmnElement="Flow_Describe_GW">
+        <di:waypoint x="720" y="125" />
+        <di:waypoint x="790" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Complete_No_di" bpmnElement="Flow_Complete_No">
+        <di:waypoint x="815" y="100" />
+        <di:waypoint x="815" y="70" />
+        <di:waypoint x="630" y="70" />
+        <di:waypoint x="630" y="85" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Complete_Yes_di" bpmnElement="Flow_Complete_Yes">
+        <di:waypoint x="815" y="150" />
+        <di:waypoint x="815" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Skill_Yes_di" bpmnElement="Flow_Skill_Yes">
+        <di:waypoint x="815" y="355" />
+        <di:waypoint x="815" y="410" />
+        <di:waypoint x="1540" y="410" />
+        <di:waypoint x="1540" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Skill_No_di" bpmnElement="Flow_Skill_No">
+        <di:waypoint x="840" y="330" />
+        <di:waypoint x="930" y="330" />
+        <di:waypoint x="930" y="545" />
+        <di:waypoint x="980" y="545" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LLM_Review_di" bpmnElement="Flow_LLM_Review">
+        <di:waypoint x="1080" y="505" />
+        <di:waypoint x="1080" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Review_GW_di" bpmnElement="Flow_Review_GW">
+        <di:waypoint x="1180" y="125" />
+        <di:waypoint x="1240" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Draft_No_di" bpmnElement="Flow_Draft_No">
+        <di:waypoint x="1265" y="150" />
+        <di:waypoint x="1265" y="625" />
+        <di:waypoint x="1080" y="625" />
+        <di:waypoint x="1080" y="585" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Draft_Yes_di" bpmnElement="Flow_Draft_Yes">
+        <di:waypoint x="1290" y="125" />
+        <di:waypoint x="1480" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Run_LLM_di" bpmnElement="Flow_Run_LLM">
+        <di:waypoint x="1590" y="165" />
+        <di:waypoint x="1590" y="505" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LLM_Result_di" bpmnElement="Flow_LLM_Result">
+        <di:waypoint x="1690" y="545" />
+        <di:waypoint x="1755" y="545" />
+        <di:waypoint x="1755" y="330" />
+        <di:waypoint x="1820" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Result_End_di" bpmnElement="Flow_Result_End">
+        <di:waypoint x="2050" y="330" />
+        <di:waypoint x="2150" y="330" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
